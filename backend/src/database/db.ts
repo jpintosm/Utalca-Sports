@@ -25,6 +25,16 @@ export const drizzleDb = drizzle({
   schema,
 });
 
+
+export type DbTransaction = Parameters<
+  Parameters<typeof drizzleDb.transaction>[0]
+>[0];
+
+export type DbExecutor = Pick<
+  typeof drizzleDb,
+  "select" | "insert"
+>;
+
 // =====================================
 // POOL POSTGRESQL
 // =====================================

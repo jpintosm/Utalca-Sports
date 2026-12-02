@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+
 import {
   pgTable,
   serial,
@@ -8,6 +10,7 @@ import {
   date,
   time,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 
@@ -163,15 +166,11 @@ export const reserva = pgTable(
 
     id_usuario: integer("id_usuario")
       .notNull()
-      .references(
-        () => usuario.id_usuario
-      ),
+      .references(() => usuario.id_usuario),
 
     id_horario: integer("id_horario")
       .notNull()
-      .references(
-        () => horario.id_horario
-      ),
+      .references(() => horario.id_horario),
 
     estado: varchar("estado", {
       length: 20,
@@ -183,7 +182,12 @@ export const reserva = pgTable(
         mode: "string",
       }
     ).notNull(),
-  }
+  },
+  (table) => [
+    uniqueIndex("reserva_activa_horario_unique")
+      .on(table.id_horario)
+      .where(sql`${table.estado} = 'Activa'`),
+  ]
 );
 
 
@@ -199,9 +203,7 @@ export const bloqueo = pgTable(
 
     id_horario: integer("id_horario")
       .notNull()
-      .references(
-        () => horario.id_horario
-      ),
+      .references(() => horario.id_horario),
 
     motivo: varchar("motivo", {
       length: 100,
@@ -215,5 +217,9 @@ export const bloqueo = pgTable(
         mode: "string",
       }
     ).notNull(),
-  }
+  },
+  (table) => [
+    uniqueIndex("bloqueo_horario_unique")
+      .on(table.id_horario),
+  ]
 );

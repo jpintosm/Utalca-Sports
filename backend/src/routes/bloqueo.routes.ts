@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import BloqueoController from "../controllers/bloqueo.controller";
@@ -10,12 +11,13 @@ import {
   authorizeRoles,
 } from "../middlewares/role.middleware";
 
-
 const router = express.Router();
 
-const controller =
-  new BloqueoController();
+const controller = new BloqueoController();
 
+// =====================================
+// OBTENER BLOQUEO POR ID
+// =====================================
 
 /**
  * @swagger
@@ -62,12 +64,16 @@ router.get(
   controller.getBloqueo
 );
 
+// =====================================
+// CREAR BLOQUEO
+// =====================================
 
 /**
  * @swagger
  * /api/bloqueos:
  *   post:
  *     summary: Bloquear un horario
+ *     description: Permite al administrador bloquear un horario que no tenga una reserva activa ni un bloqueo existente.
  *     tags:
  *       - Bloqueos
  *     security:
@@ -84,9 +90,13 @@ router.get(
  *             properties:
  *               id_horario:
  *                 type: integer
- *                 example: 1
+ *                 minimum: 1
+ *                 maximum: 2147483647
+ *                 example: 2
  *               motivo:
  *                 type: string
+ *                 minLength: 1
+ *                 maxLength: 100
  *                 example: Mantención
  *               descripcion:
  *                 type: string
@@ -111,6 +121,8 @@ router.get(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
  *       500:
  *         $ref: '#/components/responses/InternalServerError'
  */
@@ -121,6 +133,9 @@ router.post(
   controller.createBloqueo
 );
 
+// =====================================
+// ELIMINAR BLOQUEO
+// =====================================
 
 /**
  * @swagger
@@ -166,6 +181,5 @@ router.delete(
   authorizeRoles("Administrador"),
   controller.removeBloqueo
 );
-
 
 export default router;

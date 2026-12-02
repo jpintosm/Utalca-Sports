@@ -312,16 +312,17 @@ const options = {
               example: true,
             },
 
-            disponibilidad: {
-              type: "string",
-              enum: [
-                "Disponible",
-                "Reservado",
-                "Bloqueado",
-                "Deshabilitado",
-              ],
-              example: "Disponible",
-            },
+          disponibilidad: {
+            type: "string",
+            enum: [
+              "Disponible",
+              "Reservado",
+              "Bloqueado",
+              "Deshabilitado",
+              "Pasado",
+            ],
+            example: "Disponible",
+          },
           },
         },
 
@@ -443,7 +444,20 @@ const options = {
             },
           },
         },
-
+        Conflict: {
+          description:
+            "La operación no puede realizarse debido al estado actual del horario o espacio deportivo",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+              example: {
+                message: "El horario ya se encuentra reservado",
+              },
+            },
+          },
+        },
         InternalServerError: {
           description: "Error interno del servidor",
           content: {

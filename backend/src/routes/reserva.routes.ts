@@ -1,3 +1,4 @@
+
 import express from "express";
 import ReservaController from "../controllers/reserva.controller";
 import { authenticate } from "../middlewares/auth.middleware";
@@ -5,6 +6,10 @@ import { authenticate } from "../middlewares/auth.middleware";
 const router = express.Router();
 
 const controller = new ReservaController();
+
+// =====================================
+// OBTENER MIS RESERVAS
+// =====================================
 
 /**
  * @swagger
@@ -36,6 +41,9 @@ router.get(
   controller.getMisReservas
 );
 
+// =====================================
+// OBTENER RESERVA POR ID
+// =====================================
 
 /**
  * @swagger
@@ -73,13 +81,16 @@ router.get(
   controller.getReserva
 );
 
+// =====================================
+// CREAR RESERVA
+// =====================================
 
 /**
  * @swagger
  * /api/reservas:
  *   post:
  *     summary: Crear una reserva
- *     description: Crea una reserva para el usuario autenticado sobre un horario disponible.
+ *     description: Crea una reserva para el usuario autenticado sobre un horario futuro, habilitado, sin reservas activas ni bloqueos y perteneciente a un espacio deportivo habilitado.
  *     tags:
  *       - Reservas
  *     security:
@@ -95,7 +106,9 @@ router.get(
  *             properties:
  *               id_horario:
  *                 type: integer
- *                 example: 3
+ *                 minimum: 1
+ *                 maximum: 2147483647
+ *                 example: 2
  *     responses:
  *       201:
  *         description: Reserva creada correctamente
@@ -113,6 +126,8 @@ router.get(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
  *       500:
  *         $ref: '#/components/responses/InternalServerError'
  */
@@ -122,6 +137,9 @@ router.post(
   controller.createReserva
 );
 
+// =====================================
+// CANCELAR RESERVA
+// =====================================
 
 /**
  * @swagger

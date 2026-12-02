@@ -1,0 +1,438 @@
+{
+  "id": "abd2e67d-20b7-49da-9626-51111214f516",
+  "prevId": "929fa386-2876-4dc5-bdb4-b2f1b2b17caf",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.bloqueo": {
+      "name": "bloqueo",
+      "schema": "",
+      "columns": {
+        "id_bloqueo": {
+          "name": "id_bloqueo",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_horario": {
+          "name": "id_horario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_creacion": {
+          "name": "fecha_creacion",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "bloqueo_horario_unique": {
+          "name": "bloqueo_horario_unique",
+          "columns": [
+            {
+              "expression": "id_horario",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "bloqueo_id_horario_horario_id_horario_fk": {
+          "name": "bloqueo_id_horario_horario_id_horario_fk",
+          "tableFrom": "bloqueo",
+          "columnsFrom": [
+            "id_horario"
+          ],
+          "tableTo": "horario",
+          "columnsTo": [
+            "id_horario"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.espacio_deportivo": {
+      "name": "espacio_deportivo",
+      "schema": "",
+      "columns": {
+        "id_espacio": {
+          "name": "id_espacio",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_tipo": {
+          "name": "id_tipo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ubicacion": {
+          "name": "ubicacion",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "precio": {
+          "name": "precio",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "espacio_deportivo_id_tipo_tipo_espacio_id_tipo_fk": {
+          "name": "espacio_deportivo_id_tipo_tipo_espacio_id_tipo_fk",
+          "tableFrom": "espacio_deportivo",
+          "columnsFrom": [
+            "id_tipo"
+          ],
+          "tableTo": "tipo_espacio",
+          "columnsTo": [
+            "id_tipo"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.horario": {
+      "name": "horario",
+      "schema": "",
+      "columns": {
+        "id_horario": {
+          "name": "id_horario",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_espacio": {
+          "name": "id_espacio",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hora_inicio": {
+          "name": "hora_inicio",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hora_fin": {
+          "name": "hora_fin",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "horario_id_espacio_espacio_deportivo_id_espacio_fk": {
+          "name": "horario_id_espacio_espacio_deportivo_id_espacio_fk",
+          "tableFrom": "horario",
+          "columnsFrom": [
+            "id_espacio"
+          ],
+          "tableTo": "espacio_deportivo",
+          "columnsTo": [
+            "id_espacio"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.reserva": {
+      "name": "reserva",
+      "schema": "",
+      "columns": {
+        "id_reserva": {
+          "name": "id_reserva",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_usuario": {
+          "name": "id_usuario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_horario": {
+          "name": "id_horario",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_creacion": {
+          "name": "fecha_creacion",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reserva_activa_horario_unique": {
+          "name": "reserva_activa_horario_unique",
+          "columns": [
+            {
+              "expression": "id_horario",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"reserva\".\"estado\" = 'Activa'",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "reserva_id_usuario_usuario_id_usuario_fk": {
+          "name": "reserva_id_usuario_usuario_id_usuario_fk",
+          "tableFrom": "reserva",
+          "columnsFrom": [
+            "id_usuario"
+          ],
+          "tableTo": "usuario",
+          "columnsTo": [
+            "id_usuario"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "reserva_id_horario_horario_id_horario_fk": {
+          "name": "reserva_id_horario_horario_id_horario_fk",
+          "tableFrom": "reserva",
+          "columnsFrom": [
+            "id_horario"
+          ],
+          "tableTo": "horario",
+          "columnsTo": [
+            "id_horario"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rol": {
+      "name": "rol",
+      "schema": "",
+      "columns": {
+        "id_rol": {
+          "name": "id_rol",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tipo_espacio": {
+      "name": "tipo_espacio",
+      "schema": "",
+      "columns": {
+        "id_tipo": {
+          "name": "id_tipo",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.usuario": {
+      "name": "usuario",
+      "schema": "",
+      "columns": {
+        "id_usuario": {
+          "name": "id_usuario",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "apellido": {
+          "name": "apellido",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "correo": {
+          "name": "correo",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contrasena": {
+          "name": "contrasena",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_rol": {
+          "name": "id_rol",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "usuario_id_rol_rol_id_rol_fk": {
+          "name": "usuario_id_rol_rol_id_rol_fk",
+          "tableFrom": "usuario",
+          "columnsFrom": [
+            "id_rol"
+          ],
+          "tableTo": "rol",
+          "columnsTo": [
+            "id_rol"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "usuario_correo_unique": {
+          "name": "usuario_correo_unique",
+          "columns": [
+            "correo"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

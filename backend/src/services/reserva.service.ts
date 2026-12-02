@@ -1,17 +1,29 @@
+
 import ReservaRepository from "../repositories/reserva.repository";
 import HorarioRepository from "../repositories/horario.repository";
 import BloqueoRepository from "../repositories/bloqueo.repository";
-import { ValidationError, NotFoundError } from "../errors";
+import EspacioRepository from "../repositories/espacio.repository";
+
+import { drizzleDb } from "../database/db";
+
+import {
+  ValidationError,
+  NotFoundError,
+  ConflictError,
+} from "../errors";
 
 class ReservaService {
+
   private readonly reservaRepository: ReservaRepository;
   private readonly horarioRepository: HorarioRepository;
   private readonly bloqueoRepository: BloqueoRepository;
+  private readonly espacioRepository: EspacioRepository;
 
   constructor() {
     this.reservaRepository = new ReservaRepository();
     this.horarioRepository = new HorarioRepository();
     this.bloqueoRepository = new BloqueoRepository();
+    this.espacioRepository = new EspacioRepository();
   }
 
   // =====================================
@@ -19,11 +31,15 @@ class ReservaService {
   // =====================================
 
   async getReservasByUsuario(idUsuario: number) {
+
     if (!idUsuario) {
-      throw new ValidationError("El usuario es requerido");
+      throw new ValidationError(
+        "El usuario es requerido"
+      );
     }
 
-    return await this.reservaRepository.findByUsuario(idUsuario);
+    return await this.reservaRepository
+      .findByUsuario(idUsuario);
   }
 
   // =====================================
@@ -34,6 +50,7 @@ class ReservaService {
     idReserva: string,
     idUsuario: number
   ) {
+
     if (!idReserva) {
       throw new ValidationError(
         "El id de la reserva es requerido"
@@ -41,7 +58,9 @@ class ReservaService {
     }
 
     const reserva =
-      await this.reservaRepository.findById(idReserva);
+      await this.reservaRepository.findById(
+        idReserva
+      );
 
     if (!reserva) {
       throw new NotFoundError(
@@ -64,65 +83,128 @@ class ReservaService {
 
   async createReserva(
     idUsuario: number,
-    idHorario: number
+    idHorario: unknown
   ) {
-    if (!idUsuario) {
+
+    // 1. Validar identificadores.
+
+    if (
+      !Number.isSafeInteger(idUsuario) ||
+      idUsuario <= 0 ||
+      idUsuario > 2147483647
+    ) {
       throw new ValidationError(
-        "El usuario es requerido"
+        "El usuario no es válido"
       );
     }
 
-    if (!idHorario) {
+    if (
+      typeof idHorario !== "number" ||
+      !Number.isSafeInteger(idHorario) ||
+      idHorario <= 0 ||
+      idHorario > 2147483647
+    ) {
       throw new ValidationError(
-        "El horario es requerido"
+        "El horario no es válido"
       );
     }
 
-    // 1. Comprobar que el horario exista.
-    const horario =
-      await this.horarioRepository.findById(idHorario);
+    return await drizzleDb.transaction(
+      async (tx) => {
 
-    if (!horario) {
-      throw new NotFoundError(
-        "Horario no encontrado"
-      );
-    }
+        // 2. Bloquear la fila del horario.
 
-    // 2. Comprobar que esté habilitado.
-    if (horario.estado !== "Habilitado") {
-      throw new ValidationError(
-        "El horario no está habilitado"
-      );
-    }
+        const horario =
+          await this.horarioRepository
+            .findByIdForUpdate(
+              idHorario,
+              tx
+            );
 
-    // 3. Comprobar que no esté bloqueado.
-    const bloqueo =
-      await this.bloqueoRepository.findByHorario(
-        idHorario
-      );
+        if (!horario) {
+          throw new NotFoundError(
+            "Horario no encontrado"
+          );
+        }
 
-    if (bloqueo) {
-      throw new ValidationError(
-        "El horario se encuentra bloqueado"
-      );
-    }
+        // 3. Verificar estado del horario.
 
-    // 4. Comprobar que no tenga una reserva activa.
-    const reservaActiva =
-      await this.reservaRepository.findActivaByHorario(
-        idHorario
-      );
+        if (horario.estado !== "Habilitado") {
+          throw new ConflictError(
+            "El horario no está habilitado"
+          );
+        }
 
-    if (reservaActiva) {
-      throw new ValidationError(
-        "El horario ya se encuentra reservado"
-      );
-    }
+        // 4. Verificar estado del espacio deportivo.
 
-    // 5. Crear la reserva.
-    return await this.reservaRepository.create(
-      idUsuario,
-      idHorario
+        const estadoEspacio =
+          await this.espacioRepository
+            .findEstadoForShare(
+              horario.id_espacio,
+              tx
+            );
+
+        if (estadoEspacio !== "Habilitado") {
+          throw new ConflictError(
+            "El espacio deportivo no está habilitado"
+          );
+        }
+
+        // 5. Verificar fecha y hora.
+
+        const horarioFuturo =
+          await this.horarioRepository.isFuture(
+            idHorario,
+            tx
+          );
+
+        if (!horarioFuturo) {
+          throw new ConflictError(
+            "No se puede reservar un horario pasado o iniciado"
+          );
+        }
+
+        // 6. Verificar bloqueos existentes.
+
+        const bloqueo =
+          await this.bloqueoRepository.findByHorario(
+            idHorario,
+            tx
+          );
+
+        if (bloqueo) {
+          throw new ConflictError(
+            "El horario se encuentra bloqueado"
+          );
+        }
+
+        // 7. Verificar reservas activas.
+
+        const reservaActiva =
+          await this.reservaRepository
+            .findActivaByHorario(
+              idHorario,
+              tx
+            );
+
+        if (reservaActiva) {
+          throw new ConflictError(
+            "El horario ya se encuentra reservado"
+          );
+        }
+
+        // 8. Crear la reserva.
+
+        return await this.reservaRepository.create(
+          idUsuario,
+          idHorario,
+          tx
+        );
+
+      },
+      {
+        isolationLevel: "read committed",
+      }
     );
   }
 
@@ -134,6 +216,7 @@ class ReservaService {
     idReserva: string,
     idUsuario: number
   ) {
+
     if (!idReserva) {
       throw new ValidationError(
         "El id de la reserva es requerido"
@@ -141,7 +224,9 @@ class ReservaService {
     }
 
     const reserva =
-      await this.reservaRepository.findById(idReserva);
+      await this.reservaRepository.findById(
+        idReserva
+      );
 
     if (!reserva) {
       throw new NotFoundError(

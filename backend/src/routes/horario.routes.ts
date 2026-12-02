@@ -1,3 +1,4 @@
+
 import express from "express";
 import HorarioController from "../controllers/horario.controller";
 import { authenticate } from "../middlewares/auth.middleware";
@@ -5,6 +6,10 @@ import { authenticate } from "../middlewares/auth.middleware";
 const router = express.Router();
 
 const controller = new HorarioController();
+
+// =====================================
+// OBTENER HORARIOS DE UN ESPACIO
+// =====================================
 
 /**
  * @swagger
@@ -27,6 +32,8 @@ const controller = new HorarioController();
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/Horario'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
  *       404:
@@ -40,12 +47,16 @@ router.get(
   controller.getByEspacio
 );
 
+// =====================================
+// CONSULTAR DISPONIBILIDAD
+// =====================================
+
 /**
  * @swagger
  * /api/espacios/{id}/disponibilidad:
  *   get:
- *     summary: Consultar horarios de un espacio según fecha
- *     description: Retorna los horarios registrados para un espacio deportivo en una fecha determinada.
+ *     summary: Consultar disponibilidad por fecha
+ *     description: Retorna los horarios de un espacio deportivo e informa si están disponibles, reservados, bloqueados, deshabilitados o si su hora de inicio ya pasó.
  *     tags:
  *       - Disponibilidad
  *     security:
@@ -55,20 +66,20 @@ router.get(
  *       - name: fecha
  *         in: query
  *         required: true
- *         description: Fecha que se desea consultar
+ *         description: Fecha válida en formato YYYY-MM-DD
  *         schema:
  *           type: string
  *           format: date
- *           example: "2026-10-10"
+ *           example: "2026-12-03"
  *     responses:
  *       200:
- *         description: Horarios obtenidos correctamente
+ *         description: Disponibilidad obtenida correctamente
  *         content:
  *           application/json:
  *             schema:
  *               type: array
  *               items:
- *                 $ref: '#/components/schemas/Horario'
+ *                 $ref: '#/components/schemas/DisponibilidadHorario'
  *       400:
  *         $ref: '#/components/responses/BadRequest'
  *       401:
