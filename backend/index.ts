@@ -1,38 +1,24 @@
-import express from "express";
-import authRoutes from "./src/routes/auth.routes";
-import { errorHandler } from "./src/middlewares/error.middleware";
-import swaggerUi from "swagger-ui-express";
-import specs from "./src/swagger";
-import espacioRoutes from "./src/routes/espacio.routes";
-import horarioRoutes from "./src/routes/horario.routes";
-import reservaRoutes from "./src/routes/reserva.routes";
-import bloqueoRoutes from "./src/routes/bloqueo.routes";
+import app from "./app";
 
-// Creamos la aplicación Express principal.
-const app = express();
+import {
+  getJwtSecret,
+  getBackendPort,
+} from "./src/config/env";
 
-// Permite recibir JSON en los cuerpos de las solicitudes HTTP.
-app.use(express.json());
+// =====================================
+// VALIDAR CONFIGURACIÓN
+// =====================================
 
-app.use("/api/auth", authRoutes);
+getJwtSecret();
 
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(specs));
+const port = getBackendPort();
 
-app.use("/api/espacios", espacioRoutes);
+// =====================================
+// INICIAR SERVIDOR
+// =====================================
 
-app.use("/api/espacios", horarioRoutes);
-
-app.use("/api/reservas", reservaRoutes);
-
-app.use(
-  "/api/bloqueos",
-  bloqueoRoutes
-);
-
-app.use(errorHandler);
-
-app.listen(3000, () => {
+app.listen(port, () => {
   console.log(
-    "Servidor UTalca Sports ejecutándose en puerto 3000"
+    `Servidor UTalca Sports ejecutándose en puerto ${port}`
   );
 });

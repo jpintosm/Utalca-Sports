@@ -2,14 +2,13 @@ import express from "express";
 import AuthController from "../controllers/auth.controller";
 
 const router = express.Router();
-
 const authController = new AuthController();
 
 /**
  * @swagger
  * /api/auth/login:
  *   post:
- *     summary: Iniciar sesion y obtener un token JWT
+ *     summary: Iniciar sesión y obtener un token JWT
  *     tags:
  *       - Autenticacion
  *     security: []
@@ -20,36 +19,58 @@ const authController = new AuthController();
  *           schema:
  *             type: object
  *             required:
- *               - username
- *               - password
+ *               - correo
+ *               - contrasena
  *             properties:
- *               username:
+ *               correo:
  *                 type: string
- *                 example: usuario
- *               password:
+ *                 format: email
+ *                 example: usuario@utalca.cl
+ *               contrasena:
  *                 type: string
  *                 format: password
  *                 writeOnly: true
- *                 example: clave-de-ejemplo
  *     responses:
  *       200:
- *         description: Autenticacion correcta; el token expira en una hora
+ *         description: Autenticación exitosa. El token expira en una hora.
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               required:
  *                 - token
+ *                 - usuario
  *               properties:
  *                 token:
  *                   type: string
- *                   description: Token JWT para autenticar las solicitudes de productos
- *       500:
- *         description: Credenciales invalidas o error interno del servidor (comportamiento actual)
+ *                   description: Token JWT de autenticación
+ *                 usuario:
+ *                   type: object
+ *                   properties:
+ *                     id_usuario:
+ *                       type: integer
+ *                     nombre:
+ *                       type: string
+ *                     apellido:
+ *                       type: string
+ *                     correo:
+ *                       type: string
+ *                       format: email
+ *                     rol:
+ *                       type: string
+ *                       example: Administrador
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       401:
+ *         description: Credenciales inválidas o cuenta inactiva
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/InternalError'
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               message: Credenciales inválidas
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
  */
 router.post("/login", authController.login);
 

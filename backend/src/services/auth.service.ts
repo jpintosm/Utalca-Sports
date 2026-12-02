@@ -1,5 +1,8 @@
 import jwt from "jsonwebtoken";
 import UserRepository from "../repositories/user.repository";
+import { comparePassword } from "../utils/password";
+import { getJwtSecret } from "../config/env";
+import { UnauthorizedError } from "../errors";
 
 class AuthService {
   private userRepository = new UserRepository();
@@ -8,15 +11,16 @@ class AuthService {
     const user = await this.userRepository.findByEmail(correo);
 
     if (!user) {
-      throw new Error("Credenciales inválidas");
+      throw new UnauthorizedError();
     }
 
-    if (user.contrasena !== contrasena) {
-      throw new Error("Credenciales inválidas");
-    }
+    const passwordValid = await comparePassword(
+      contrasena,
+      user.contrasena
+    );
 
-    if (user.estado !== "Activo") {
-      throw new Error("Usuario inactivo");
+    if (!passwordValid || user.estado !== "Activo") {
+      throw new UnauthorizedError();
     }
 
     const token = jwt.sign(
@@ -24,8 +28,9 @@ class AuthService {
         userId: user.id_usuario,
         role: user.rol,
       },
-      process.env.JWT_SECRET!,
+      getJwtSecret(),
       {
+        algorithm: "HS256",
         expiresIn: "1h",
       }
     );

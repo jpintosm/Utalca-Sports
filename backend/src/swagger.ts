@@ -344,16 +344,11 @@ const options = {
         // =====================================
         InternalError: {
           type: "object",
-          required: ["message", "error"],
+          required: ["message"],
           properties: {
             message: {
               type: "string",
               example: "Error interno del servidor",
-            },
-
-            error: {
-              type: "object",
-              additionalProperties: true,
             },
           },
         },
@@ -405,7 +400,7 @@ const options = {
         },
 
         Unauthorized: {
-          description: "Token JWT ausente, inválido o expirado",
+          description: "Token de autenticación requerido",
           content: {
             "application/json": {
               schema: {
