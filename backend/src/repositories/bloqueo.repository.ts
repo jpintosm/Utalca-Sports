@@ -3,7 +3,11 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { drizzleDb } from "../database/db";
+import {
+  drizzleDb,
+  type DbExecutor,
+} from "../database/db";
+
 import { bloqueo } from "../database/schema";
 import { Bloqueo } from "../models/bloqueo";
 
@@ -38,17 +42,14 @@ class BloqueoRepository {
   // =====================================
 
   async findByHorario(
-    idHorario: string | number
+    idHorario: string | number,
+    db: DbExecutor = drizzleDb
   ): Promise<Bloqueo | undefined> {
-
-    const result = await drizzleDb
+    const result = await db
       .select()
       .from(bloqueo)
       .where(
-        eq(
-          bloqueo.id_horario,
-          Number(idHorario)
-        )
+        eq(bloqueo.id_horario, Number(idHorario))
       )
       .limit(1);
 
@@ -63,17 +64,16 @@ class BloqueoRepository {
   async create(
     idHorario: number,
     motivo: string,
-    descripcion: string | null
+    descripcion: string | null,
+    db: DbExecutor = drizzleDb
   ): Promise<Bloqueo> {
-
-    const result = await drizzleDb
+    const result = await db
       .insert(bloqueo)
       .values({
         id_horario: idHorario,
         motivo,
         descripcion,
-        fecha_creacion:
-          sql`CURRENT_TIMESTAMP`,
+        fecha_creacion: sql`CURRENT_TIMESTAMP`,
       })
       .returning();
 

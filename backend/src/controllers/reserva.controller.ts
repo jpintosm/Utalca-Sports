@@ -72,9 +72,7 @@ class ReservaController {
     try {
       const idUsuario = req.user!.userId;
 
-      const idHorario = Number(
-        req.body.id_horario
-      );
+      const idHorario = req.body?.id_horario;
 
       const reserva =
         await this.service.createReserva(

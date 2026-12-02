@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "../database/db";
+import {
+  drizzleDb,
+  type DbTransaction,
+} from "../database/db";
 
 import {
   espacioDeportivo,
@@ -13,6 +16,30 @@ import {
 
 class EspacioRepository {
 
+  // =====================================
+  // CONSULTAR ESTADO DEL ESPACIO
+  // =====================================
+
+  async findEstadoForShare(
+    idEspacio: number,
+    tx: DbTransaction
+  ): Promise<string | undefined> {
+
+    const result = await tx
+      .select({
+        estado: espacioDeportivo.estado,
+      })
+      .from(espacioDeportivo)
+      .where(
+        eq(
+          espacioDeportivo.id_espacio,
+          idEspacio
+        )
+      )
+      .for("share");
+
+    return result[0]?.estado;
+  }
   // =====================================
   // OBTENER TODOS LOS ESPACIOS
   // =====================================

@@ -1,4 +1,10 @@
-import { Request, Response, NextFunction } from "express";
+
+import {
+  Request,
+  Response,
+  NextFunction,
+} from "express";
+
 import HorarioService from "../services/horario.service";
 
 class HorarioController {
@@ -9,6 +15,10 @@ class HorarioController {
     this.service = new HorarioService();
   }
 
+  // =====================================
+  // OBTENER HORARIOS DE UN ESPACIO
+  // =====================================
+
   getByEspacio = async (
     req: Request,
     res: Response,
@@ -16,20 +26,29 @@ class HorarioController {
   ): Promise<void> => {
 
     try {
-      const idEspacio = Array.isArray(req.params.id)
-        ? req.params.id[0]
-        : req.params.id;
+
+      const idEspacio =
+        Array.isArray(req.params.id)
+          ? req.params.id[0]
+          : req.params.id;
 
       const horarios =
-        await this.service.getHorariosByEspacio(idEspacio);
+        await this.service.getHorariosByEspacio(
+          idEspacio
+        );
 
       res.status(200).json(horarios);
 
     } catch (error) {
+
       next(error);
+
     }
   };
 
+  // =====================================
+  // CONSULTAR DISPONIBILIDAD POR FECHA
+  // =====================================
 
   getByEspacioAndFecha = async (
     req: Request,
@@ -38,24 +57,26 @@ class HorarioController {
   ): Promise<void> => {
 
     try {
-      const idEspacio = Array.isArray(req.params.id)
-        ? req.params.id[0]
-        : req.params.id;
 
-      const fecha = Array.isArray(req.query.fecha)
-        ? req.query.fecha[0]
-        : req.query.fecha;
+      const idEspacio =
+        Array.isArray(req.params.id)
+          ? req.params.id[0]
+          : req.params.id;
+
+      const fecha = req.query.fecha;
 
       const horarios =
         await this.service.getHorariosByEspacioAndFecha(
           idEspacio,
-          fecha as string
+          fecha
         );
 
       res.status(200).json(horarios);
 
     } catch (error) {
+
       next(error);
+
     }
   };
 }

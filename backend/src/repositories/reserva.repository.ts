@@ -4,7 +4,10 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { drizzleDb } from "../database/db";
+import {
+  drizzleDb,
+  type DbExecutor,
+} from "../database/db";
 
 import {
   reserva,
@@ -48,22 +51,16 @@ class ReservaRepository {
   // =====================================
 
   async findActivaByHorario(
-    idHorario: string | number
+    idHorario: string | number,
+    db: DbExecutor = drizzleDb
   ): Promise<Reserva | undefined> {
-
-    const result = await drizzleDb
+    const result = await db
       .select()
       .from(reserva)
       .where(
         and(
-          eq(
-            reserva.id_horario,
-            Number(idHorario)
-          ),
-          eq(
-            reserva.estado,
-            "Activa"
-          )
+          eq(reserva.id_horario, Number(idHorario)),
+          eq(reserva.estado, "Activa")
         )
       )
       .limit(1);
@@ -151,20 +148,18 @@ class ReservaRepository {
   // CREAR RESERVA
   // =====================================
 
-  async create(
+    async create(
     idUsuario: number,
-    idHorario: number
+    idHorario: number,
+    db: DbExecutor = drizzleDb
   ): Promise<Reserva> {
-
-    const result = await drizzleDb
+    const result = await db
       .insert(reserva)
       .values({
         id_usuario: idUsuario,
         id_horario: idHorario,
         estado: "Activa",
-
-        fecha_creacion:
-          sql`CURRENT_TIMESTAMP`,
+        fecha_creacion: sql`CURRENT_TIMESTAMP`,
       })
       .returning();
 

@@ -1,3 +1,4 @@
+
 import {
   Request,
   Response,
@@ -6,16 +7,13 @@ import {
 
 import BloqueoService from "../services/bloqueo.service";
 
-
 class BloqueoController {
 
   private readonly service: BloqueoService;
 
-
   constructor() {
     this.service = new BloqueoService();
   }
-
 
   // =====================================
   // OBTENER BLOQUEO POR ID
@@ -34,22 +32,17 @@ class BloqueoController {
           ? req.params.id[0]
           : req.params.id;
 
-
       const bloqueo =
         await this.service.getBloqueo(
           idBloqueo
         );
 
-
       res.status(200).json(bloqueo);
 
     } catch (error) {
-
       next(error);
-
     }
   };
-
 
   // =====================================
   // CREAR BLOQUEO
@@ -63,15 +56,12 @@ class BloqueoController {
 
     try {
 
-      const idHorario =
-        Number(req.body.id_horario);
+      const idHorario = req.body?.id_horario;
 
-      const motivo =
-        req.body.motivo;
+      const motivo = req.body?.motivo;
 
       const descripcion =
-        req.body.descripcion ?? null;
-
+        req.body?.descripcion ?? null;
 
       const bloqueo =
         await this.service.createBloqueo(
@@ -80,16 +70,12 @@ class BloqueoController {
           descripcion
         );
 
-
       res.status(201).json(bloqueo);
 
     } catch (error) {
-
       next(error);
-
     }
   };
-
 
   // =====================================
   // ELIMINAR BLOQUEO
@@ -108,22 +94,17 @@ class BloqueoController {
           ? req.params.id[0]
           : req.params.id;
 
-
       const bloqueo =
         await this.service.removeBloqueo(
           idBloqueo
         );
 
-
       res.status(200).json(bloqueo);
 
     } catch (error) {
-
       next(error);
-
     }
   };
 }
-
 
 export default BloqueoController;

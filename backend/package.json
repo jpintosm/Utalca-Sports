@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "test": "npm run build && node --test dist/src/tests/auth.test.js",
+    "test:reservas": "npm run build && node --test dist/src/tests/reservas.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/database/migrate.ts",
     "db:studio": "drizzle-kit studio",
