@@ -9,6 +9,7 @@ import {
   horario,
 } from "./schema";
 
+import { hashPassword } from "../utils/password";
 
 async function seed(): Promise<void> {
   try {
@@ -71,36 +72,46 @@ async function seed(): Promise<void> {
     }
 
 
-    // =====================================
-    // USUARIO ADMINISTRADOR
-    // =====================================
+// =====================================
+// USUARIO ADMINISTRADOR
+// =====================================
 
-    const adminUser = await drizzleDb
-      .select()
-      .from(usuario)
-      .where(
-        eq(
-          usuario.correo,
-          "admin@utalca.cl"
-        )
-      )
-      .limit(1);
+const adminEmail = process.env.ADMIN_EMAIL;
+const adminPassword = process.env.ADMIN_PASSWORD;
 
+if (!adminEmail || !adminPassword) {
+  throw new Error(
+    "ADMIN_EMAIL y ADMIN_PASSWORD deben estar configurados"
+  );
+}
 
-    if (adminUser.length === 0) {
+if (
+  adminPassword.length < 16 ||
+  Buffer.byteLength(adminPassword, "utf8") > 72
+) {
+  throw new Error(
+    "Longitud de contraseña administrativa inválida"
+  );
+}
 
-      await drizzleDb
-        .insert(usuario)
-        .values({
-          nombre: "Admin",
-          apellido: "UTalca",
-          correo: "admin@utalca.cl",
-          contrasena: "admin123",
-          id_rol: adminRole[0].id_rol,
-          estado: "Activo",
-        });
+const adminUser = await drizzleDb
+  .select()
+  .from(usuario)
+  .where(eq(usuario.correo, adminEmail))
+  .limit(1);
 
-    }
+if (adminUser.length === 0) {
+  await drizzleDb
+    .insert(usuario)
+    .values({
+      nombre: "Admin",
+      apellido: "UTalca",
+      correo: adminEmail,
+      contrasena: await hashPassword(adminPassword),
+      id_rol: adminRole[0].id_rol,
+      estado: "Activo",
+    });
+} 
 
   // =====================================
   // TIPO DE ESPACIO DE PRUEBA

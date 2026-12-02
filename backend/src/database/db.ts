@@ -1,19 +1,8 @@
+import "../config/env";
+
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import path from "path";
-import dotenv from "dotenv";
-
 import * as schema from "./schema";
-
-
-// =====================================
-// VARIABLES DE ENTORNO
-// =====================================
-
-dotenv.config({
-  path: path.resolve(__dirname, "../../../.env"),
-});
-
 
 // =====================================
 // CONEXIÓN POSTGRESQL
@@ -27,7 +16,6 @@ const pool = new Pool({
   password: process.env.POSTGRES_PASSWORD,
 });
 
-
 // =====================================
 // DRIZZLE ORM
 // =====================================
@@ -36,7 +24,6 @@ export const drizzleDb = drizzle({
   client: pool,
   schema,
 });
-
 
 // =====================================
 // POOL POSTGRESQL
