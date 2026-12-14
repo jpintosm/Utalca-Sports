@@ -1,3 +1,4 @@
+
 import { sql } from "drizzle-orm";
 
 import {
@@ -11,8 +12,8 @@ import {
   time,
   timestamp,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
-
 
 // =====================================
 // ROL
@@ -25,7 +26,6 @@ export const rol = pgTable("rol", {
     length: 50,
   }).notNull(),
 });
-
 
 // =====================================
 // TIPO DE ESPACIO
@@ -41,7 +41,6 @@ export const tipoEspacio = pgTable(
     }).notNull(),
   }
 );
-
 
 // =====================================
 // USUARIO
@@ -78,9 +77,14 @@ export const usuario = pgTable(
     estado: varchar("estado", {
       length: 20,
     }).notNull(),
-  }
+  },
+  (table) => [
+    check(
+      "usuario_estado_check",
+      sql`${table.estado} IN ('Activo', 'Inactivo')`
+    ),
+  ]
 );
-
 
 // =====================================
 // ESPACIO DEPORTIVO
@@ -117,9 +121,19 @@ export const espacioDeportivo = pgTable(
     estado: varchar("estado", {
       length: 20,
     }).notNull(),
-  }
-);
+  },
+  (table) => [
+    check(
+      "espacio_estado_check",
+      sql`${table.estado} IN ('Habilitado', 'Deshabilitado')`
+    ),
 
+    check(
+      "espacio_precio_check",
+      sql`${table.precio} >= 0 AND ${table.precio} <> 'NaN'::numeric`
+    ),
+  ]
+);
 
 // =====================================
 // HORARIO
@@ -150,9 +164,19 @@ export const horario = pgTable(
     estado: varchar("estado", {
       length: 20,
     }).notNull(),
-  }
-);
+  },
+  (table) => [
+    check(
+      "horario_estado_check",
+      sql`${table.estado} IN ('Habilitado', 'Deshabilitado')`
+    ),
 
+    check(
+      "horario_horas_check",
+      sql`${table.hora_inicio} < ${table.hora_fin}`
+    ),
+  ]
+);
 
 // =====================================
 // RESERVA
@@ -187,9 +211,13 @@ export const reserva = pgTable(
     uniqueIndex("reserva_activa_horario_unique")
       .on(table.id_horario)
       .where(sql`${table.estado} = 'Activa'`),
+
+    check(
+      "reserva_estado_check",
+      sql`${table.estado} IN ('Activa', 'Cancelada', 'Finalizada')`
+    ),
   ]
 );
-
 
 // =====================================
 // BLOQUEO

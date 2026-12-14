@@ -13,17 +13,83 @@ import {
 } from "../errors";
 
 // =====================================
-// IDENTIFICAR CONFLICTOS DE POSTGRESQL
+// TIPOS DE ERRORES DE POSTGRESQL
 // =====================================
 
-function getDatabaseConflict(
+type DatabaseErrorResponse = {
+  status: number;
+  message: string;
+};
+
+const databaseErrors: Record<
+  string,
+  DatabaseErrorResponse
+> = {
+
+  // Índices únicos.
+
+  "23505:reserva_activa_horario_unique": {
+    status: 409,
+    message: "El horario ya se encuentra reservado",
+  },
+
+  "23505:bloqueo_horario_unique": {
+    status: 409,
+    message: "El horario ya se encuentra bloqueado",
+  },
+
+  // Restricciones CHECK.
+
+  "23514:usuario_estado_check": {
+    status: 400,
+    message: "El estado del usuario no es válido",
+  },
+
+  "23514:espacio_estado_check": {
+    status: 400,
+    message: "El estado del espacio deportivo no es válido",
+  },
+
+  "23514:espacio_precio_check": {
+    status: 400,
+    message: "El precio debe ser un valor no negativo y válido",
+  },
+
+  "23514:horario_estado_check": {
+    status: 400,
+    message: "El estado del horario no es válido",
+  },
+
+  "23514:horario_horas_check": {
+    status: 400,
+    message: "La hora de inicio debe ser anterior a la hora de término",
+  },
+
+  "23514:reserva_estado_check": {
+    status: 400,
+    message: "El estado de la reserva no es válido",
+  },
+
+  // Restricciones de exclusión.
+
+  "23P01:horario_sin_solapamiento": {
+    status: 409,
+    message: "El horario se superpone con otro horario existente",
+  },
+};
+
+// =====================================
+// IDENTIFICAR ERRORES DE POSTGRESQL
+// =====================================
+
+function getDatabaseError(
   error: unknown
-): string | undefined {
+): DatabaseErrorResponse | undefined {
 
   let current = error;
 
   // Drizzle puede encapsular el error original
-  // de PostgreSQL dentro de la propiedad cause.
+  // dentro de la propiedad cause.
 
   for (let depth = 0; depth < 5; depth++) {
 
@@ -40,20 +106,18 @@ function getDatabaseConflict(
       cause?: unknown;
     };
 
-    if (dbError.code === "23505") {
+    if (
+      typeof dbError.code === "string" &&
+      typeof dbError.constraint === "string"
+    ) {
 
-      if (
-        dbError.constraint ===
-        "reserva_activa_horario_unique"
-      ) {
-        return "El horario ya se encuentra reservado";
-      }
+      const key =
+        `${dbError.code}:${dbError.constraint}`;
 
-      if (
-        dbError.constraint ===
-        "bloqueo_horario_unique"
-      ) {
-        return "El horario ya se encuentra bloqueado";
+      const response = databaseErrors[key];
+
+      if (response) {
+        return response;
       }
     }
 
@@ -115,14 +179,13 @@ export function errorHandler(
     return;
   }
 
-  // 409 - Conflicto de integridad en PostgreSQL.
+  // Errores conocidos de PostgreSQL.
 
-  const databaseConflict =
-    getDatabaseConflict(error);
+  const databaseError = getDatabaseError(error);
 
-  if (databaseConflict) {
-    res.status(409).json({
-      message: databaseConflict,
+  if (databaseError) {
+    res.status(databaseError.status).json({
+      message: databaseError.message,
     });
     return;
   }
