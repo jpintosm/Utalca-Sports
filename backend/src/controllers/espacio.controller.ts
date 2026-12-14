@@ -1,5 +1,18 @@
-import { Request, Response, NextFunction } from "express";
+
+import {
+  Response,
+  NextFunction,
+} from "express";
+
 import EspacioService from "../services/espacio.service";
+
+import {
+  AuthRequest,
+} from "../middlewares/auth.middleware";
+
+import {
+  UnauthorizedError,
+} from "../errors";
 
 class EspacioController {
 
@@ -9,14 +22,28 @@ class EspacioController {
     this.service = new EspacioService();
   }
 
+  // =====================================
+  // OBTENER ESPACIOS DEPORTIVOS
+  // =====================================
+
   getAll = async (
-    _req: Request,
+    req: AuthRequest,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
 
     try {
-      const espacios = await this.service.getEspacios();
+
+      if (!req.user) {
+        throw new UnauthorizedError(
+          "Usuario no autenticado"
+        );
+      }
+
+      const espacios =
+        await this.service.getEspacios(
+          req.user.role
+        );
 
       res.status(200).json(espacios);
 
@@ -25,20 +52,31 @@ class EspacioController {
     }
   };
 
+  // =====================================
+  // CONSULTAR ESPACIO POR ID
+  // =====================================
 
   getEspacio = async (
-    req: Request,
+    req: AuthRequest,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
 
     try {
 
-      const id = Array.isArray(req.params.id)
-        ? req.params.id[0]
-        : req.params.id;
+      if (!req.user) {
+        throw new UnauthorizedError(
+          "Usuario no autenticado"
+        );
+      }
 
-      const espacio = await this.service.getEspacio(id);
+      const id = req.params.id;
+
+      const espacio =
+        await this.service.getEspacio(
+          id,
+          req.user.role
+        );
 
       res.status(200).json(espacio);
 

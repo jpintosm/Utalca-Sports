@@ -8,7 +8,6 @@ import {
 } from "../errors";
 
 class HorarioService {
-
   private readonly horarioRepository: HorarioRepository;
   private readonly espacioRepository: EspacioRepository;
 
@@ -21,20 +20,29 @@ class HorarioService {
   // VALIDAR IDENTIFICADOR
   // =====================================
 
-  private validarIdEspacio(
-    idEspacio: string
-  ): void {
-
+  private validarIdEspacio(idEspacio: unknown): number {
     if (
       typeof idEspacio !== "string" ||
-      !/^[1-9]\d*$/.test(idEspacio) ||
-      !Number.isSafeInteger(Number(idEspacio)) ||
-      Number(idEspacio) > 2147483647
+      !/^[1-9]\d*$/.test(idEspacio)
     ) {
       throw new ValidationError(
         "El id del espacio no es válido"
       );
     }
+
+    const id = Number(idEspacio);
+
+    if (
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      id > 2147483647
+    ) {
+      throw new ValidationError(
+        "El id del espacio no es válido"
+      );
+    }
+
+    return id;
   }
 
   // =====================================
@@ -44,7 +52,6 @@ class HorarioService {
   private validarFecha(
     fecha: unknown
   ): asserts fecha is string {
-
     if (
       typeof fecha !== "string" ||
       !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
@@ -70,18 +77,20 @@ class HorarioService {
   }
 
   // =====================================
-  // OBTENER HORARIOS DE UN ESPACIO
+  // VERIFICAR VISIBILIDAD DEL ESPACIO
   // =====================================
 
-  async getHorariosByEspacio(
-    idEspacio: string
-  ) {
-
-    this.validarIdEspacio(idEspacio);
+  private async verificarEspacioVisible(
+    idEspacio: number,
+    rolUsuario: string
+  ): Promise<void> {
+    const esAdministrador =
+      rolUsuario === "Administrador";
 
     const espacio =
       await this.espacioRepository.findById(
-        idEspacio
+        idEspacio,
+        esAdministrador
       );
 
     if (!espacio) {
@@ -89,39 +98,47 @@ class HorarioService {
         "Espacio deportivo no encontrado"
       );
     }
-
-    return await this.horarioRepository
-      .findByEspacio(idEspacio);
   }
 
   // =====================================
-  // CONSULTAR DISPONIBILIDAD POR FECHA
+  // OBTENER HORARIOS
+  // =====================================
+
+  async getHorariosByEspacio(
+    idEspacio: unknown,
+    rolUsuario: string
+  ) {
+    const id = this.validarIdEspacio(idEspacio);
+
+    await this.verificarEspacioVisible(
+      id,
+      rolUsuario
+    );
+
+    return await this.horarioRepository
+      .findByEspacio(id);
+  }
+
+  // =====================================
+  // CONSULTAR DISPONIBILIDAD
   // =====================================
 
   async getHorariosByEspacioAndFecha(
-    idEspacio: string,
-    fecha: unknown
+    idEspacio: unknown,
+    fecha: unknown,
+    rolUsuario: string
   ) {
+    const id = this.validarIdEspacio(idEspacio);
 
-    this.validarIdEspacio(idEspacio);
     this.validarFecha(fecha);
 
-    const espacio =
-      await this.espacioRepository.findById(
-        idEspacio
-      );
-
-    if (!espacio) {
-      throw new NotFoundError(
-        "Espacio deportivo no encontrado"
-      );
-    }
+    await this.verificarEspacioVisible(
+      id,
+      rolUsuario
+    );
 
     return await this.horarioRepository
-      .findByEspacioAndFecha(
-        idEspacio,
-        fecha
-      );
+      .findByEspacioAndFecha(id, fecha);
   }
 }
 

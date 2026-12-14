@@ -1,4 +1,5 @@
-import { eq } from "drizzle-orm";
+
+import { and, eq } from "drizzle-orm";
 
 import {
   drizzleDb,
@@ -40,90 +41,25 @@ class EspacioRepository {
 
     return result[0]?.estado;
   }
+
   // =====================================
-  // OBTENER TODOS LOS ESPACIOS
+  // OBTENER ESPACIOS DEPORTIVOS
   // =====================================
 
-  async findAll(): Promise<EspacioDeportivoDetalle[]> {
+  async findAll(
+    incluirDeshabilitados = false
+  ): Promise<EspacioDeportivoDetalle[]> {
 
     const result = await drizzleDb
       .select({
-        id_espacio:
-          espacioDeportivo.id_espacio,
-
-        id_tipo:
-          espacioDeportivo.id_tipo,
-
-        tipo:
-          tipoEspacio.nombre,
-
-        nombre:
-          espacioDeportivo.nombre,
-
-        ubicacion:
-          espacioDeportivo.ubicacion,
-
-        descripcion:
-          espacioDeportivo.descripcion,
-
-        precio:
-          espacioDeportivo.precio,
-
-        estado:
-          espacioDeportivo.estado,
-      })
-
-      .from(espacioDeportivo)
-
-      .innerJoin(
-        tipoEspacio,
-        eq(
-          espacioDeportivo.id_tipo,
-          tipoEspacio.id_tipo
-        )
-      )
-
-      .orderBy(
-        espacioDeportivo.id_espacio
-      );
-
-    return result;
-  }
-
-
-  // =====================================
-  // BUSCAR ESPACIO POR ID
-  // =====================================
-
-  async findById(
-    idEspacio: string | number
-  ): Promise<EspacioDeportivoDetalle | undefined> {
-
-    const result = await drizzleDb
-      .select({
-        id_espacio:
-          espacioDeportivo.id_espacio,
-
-        id_tipo:
-          espacioDeportivo.id_tipo,
-
-        tipo:
-          tipoEspacio.nombre,
-
-        nombre:
-          espacioDeportivo.nombre,
-
-        ubicacion:
-          espacioDeportivo.ubicacion,
-
-        descripcion:
-          espacioDeportivo.descripcion,
-
-        precio:
-          espacioDeportivo.precio,
-
-        estado:
-          espacioDeportivo.estado,
+        id_espacio: espacioDeportivo.id_espacio,
+        id_tipo: espacioDeportivo.id_tipo,
+        tipo: tipoEspacio.nombre,
+        nombre: espacioDeportivo.nombre,
+        ubicacion: espacioDeportivo.ubicacion,
+        descripcion: espacioDeportivo.descripcion,
+        precio: espacioDeportivo.precio,
+        estado: espacioDeportivo.estado,
       })
 
       .from(espacioDeportivo)
@@ -137,9 +73,65 @@ class EspacioRepository {
       )
 
       .where(
+        incluirDeshabilitados
+          ? undefined
+          : eq(
+              espacioDeportivo.estado,
+              "Habilitado"
+            )
+      )
+
+      .orderBy(
+        espacioDeportivo.id_espacio
+      );
+
+    return result;
+  }
+
+  // =====================================
+  // BUSCAR ESPACIO POR ID
+  // =====================================
+
+  async findById(
+    idEspacio: string | number,
+    incluirDeshabilitados = true
+  ): Promise<EspacioDeportivoDetalle | undefined> {
+
+    const result = await drizzleDb
+      .select({
+        id_espacio: espacioDeportivo.id_espacio,
+        id_tipo: espacioDeportivo.id_tipo,
+        tipo: tipoEspacio.nombre,
+        nombre: espacioDeportivo.nombre,
+        ubicacion: espacioDeportivo.ubicacion,
+        descripcion: espacioDeportivo.descripcion,
+        precio: espacioDeportivo.precio,
+        estado: espacioDeportivo.estado,
+      })
+
+      .from(espacioDeportivo)
+
+      .innerJoin(
+        tipoEspacio,
         eq(
-          espacioDeportivo.id_espacio,
-          Number(idEspacio)
+          espacioDeportivo.id_tipo,
+          tipoEspacio.id_tipo
+        )
+      )
+
+      .where(
+        and(
+          eq(
+            espacioDeportivo.id_espacio,
+            Number(idEspacio)
+          ),
+
+          incluirDeshabilitados
+            ? undefined
+            : eq(
+                espacioDeportivo.estado,
+                "Habilitado"
+              )
         )
       )
 

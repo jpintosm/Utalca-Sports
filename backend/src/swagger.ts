@@ -359,13 +359,15 @@ const options = {
       // PARÁMETROS REUTILIZABLES
       // =====================================
       parameters: {
-        EspacioId: {
+          EspacioId: {
           name: "id",
           in: "path",
           required: true,
           description: "Identificador del espacio deportivo",
           schema: {
             type: "integer",
+            minimum: 1,
+            maximum: 2147483647,
             example: 1,
           },
         },

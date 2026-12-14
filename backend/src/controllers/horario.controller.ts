@@ -1,14 +1,20 @@
 
 import {
-  Request,
   Response,
   NextFunction,
 } from "express";
 
 import HorarioService from "../services/horario.service";
 
-class HorarioController {
+import {
+  AuthRequest,
+} from "../middlewares/auth.middleware";
 
+import {
+  UnauthorizedError,
+} from "../errors";
+
+class HorarioController {
   private readonly service: HorarioService;
 
   constructor() {
@@ -16,67 +22,61 @@ class HorarioController {
   }
 
   // =====================================
-  // OBTENER HORARIOS DE UN ESPACIO
+  // OBTENER HORARIOS
   // =====================================
 
   getByEspacio = async (
-    req: Request,
+    req: AuthRequest,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
-
     try {
-
-      const idEspacio =
-        Array.isArray(req.params.id)
-          ? req.params.id[0]
-          : req.params.id;
+      if (!req.user) {
+        throw new UnauthorizedError(
+          "Usuario no autenticado"
+        );
+      }
 
       const horarios =
         await this.service.getHorariosByEspacio(
-          idEspacio
+          req.params.id,
+          req.user.role
         );
 
       res.status(200).json(horarios);
 
     } catch (error) {
-
       next(error);
-
     }
   };
 
   // =====================================
-  // CONSULTAR DISPONIBILIDAD POR FECHA
+  // CONSULTAR DISPONIBILIDAD
   // =====================================
 
   getByEspacioAndFecha = async (
-    req: Request,
+    req: AuthRequest,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
-
     try {
-
-      const idEspacio =
-        Array.isArray(req.params.id)
-          ? req.params.id[0]
-          : req.params.id;
-
-      const fecha = req.query.fecha;
+      if (!req.user) {
+        throw new UnauthorizedError(
+          "Usuario no autenticado"
+        );
+      }
 
       const horarios =
         await this.service.getHorariosByEspacioAndFecha(
-          idEspacio,
-          fecha
+          req.params.id,
+          req.query.fecha,
+          req.user.role
         );
 
       res.status(200).json(horarios);
 
     } catch (error) {
-
       next(error);
-
     }
   };
 }

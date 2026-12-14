@@ -1,24 +1,37 @@
+
 import express from "express";
+
 import EspacioController from "../controllers/espacio.controller";
-import { authenticate } from "../middlewares/auth.middleware";
+
+import {
+  authenticate,
+} from "../middlewares/auth.middleware";
+
+import {
+  authorizeRoles,
+} from "../middlewares/role.middleware";
 
 const router = express.Router();
 
 const controller = new EspacioController();
 
+// =====================================
+// OBTENER ESPACIOS DEPORTIVOS
+// =====================================
+
 /**
  * @swagger
  * /api/espacios:
  *   get:
- *     summary: Obtener todos los espacios deportivos
- *     description: Retorna el listado de todos los espacios deportivos registrados en el sistema.
+ *     summary: Obtener espacios deportivos
+ *     description: Los usuarios visualizan los espacios habilitados. Los administradores pueden visualizar todos los espacios deportivos.
  *     tags:
  *       - Espacios deportivos
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Listado de espacios deportivos obtenido correctamente
+ *         description: Listado obtenido correctamente. Retorna un arreglo vacío si no existen espacios visibles.
  *         content:
  *           application/json:
  *             schema:
@@ -27,21 +40,31 @@ const controller = new EspacioController();
  *                 $ref: '#/components/schemas/EspacioDeportivo'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  *       500:
  *         $ref: '#/components/responses/InternalServerError'
  */
 router.get(
   "/",
   authenticate,
+  authorizeRoles(
+    "Usuario",
+    "Administrador"
+  ),
   controller.getAll
 );
+
+// =====================================
+// CONSULTAR ESPACIO POR ID
+// =====================================
 
 /**
  * @swagger
  * /api/espacios/{id}:
  *   get:
  *     summary: Obtener un espacio deportivo por ID
- *     description: Retorna la información detallada de un espacio deportivo según su identificador.
+ *     description: Retorna la información detallada de un espacio deportivo. Los espacios deshabilitados solamente son visibles para administradores en este endpoint.
  *     tags:
  *       - Espacios deportivos
  *     security:
@@ -55,8 +78,12 @@ router.get(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/EspacioDeportivo'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  *       404:
  *         $ref: '#/components/responses/EspacioNotFound'
  *       500:
@@ -65,6 +92,10 @@ router.get(
 router.get(
   "/:id",
   authenticate,
+  authorizeRoles(
+    "Usuario",
+    "Administrador"
+  ),
   controller.getEspacio
 );
 
