@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX "bloqueo_horario_unique" ON "bloqueo" USING btree ("id_horario");--> statement-breakpoint
+CREATE UNIQUE INDEX "reserva_activa_horario_unique" ON "reserva" USING btree ("id_horario") WHERE "reserva"."estado" = 'Activa';

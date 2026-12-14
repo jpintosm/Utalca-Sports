@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791898374877,
+      "tag": "0000_supreme_zuras",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796222715462,
+      "tag": "0001_vengeful_post",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796243370111,
+      "tag": "0002_normalizar_estado_espacios",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797273353300,
+      "tag": "0003_mute_cerise",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797273481061,
+      "tag": "0004_horarios_sin_superposicion",
+      "breakpoints": true
+    }
+  ]
+}
