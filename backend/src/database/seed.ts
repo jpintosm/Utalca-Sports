@@ -1,5 +1,5 @@
 
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { drizzleDb } from "./db";
 
@@ -14,7 +14,9 @@ import {
 import { hashPassword } from "../utils/password";
 
 async function seed(): Promise<void> {
+
   try {
+
     console.log("Ejecutando seed...");
 
     // =====================================
@@ -30,6 +32,7 @@ async function seed(): Promise<void> {
       .limit(1);
 
     if (adminRole.length === 0) {
+
       adminRole = await drizzleDb
         .insert(rol)
         .values({
@@ -51,6 +54,7 @@ async function seed(): Promise<void> {
       .limit(1);
 
     if (userRole.length === 0) {
+
       await drizzleDb
         .insert(rol)
         .values({
@@ -66,6 +70,7 @@ async function seed(): Promise<void> {
     const adminPassword = process.env.ADMIN_PASSWORD;
 
     if (!adminEmail || !adminPassword) {
+
       throw new Error(
         "ADMIN_EMAIL y ADMIN_PASSWORD deben estar configurados"
       );
@@ -75,6 +80,7 @@ async function seed(): Promise<void> {
       adminPassword.length < 16 ||
       Buffer.byteLength(adminPassword, "utf8") > 72
     ) {
+
       throw new Error(
         "Longitud de contraseña administrativa inválida"
       );
@@ -89,6 +95,7 @@ async function seed(): Promise<void> {
       .limit(1);
 
     if (adminUser.length === 0) {
+
       await drizzleDb
         .insert(usuario)
         .values({
@@ -114,6 +121,7 @@ async function seed(): Promise<void> {
       .limit(1);
 
     if (tipoCancha.length === 0) {
+
       tipoCancha = await drizzleDb
         .insert(tipoEspacio)
         .values({
@@ -138,6 +146,7 @@ async function seed(): Promise<void> {
       .limit(1);
 
     if (cancha.length === 0) {
+
       cancha = await drizzleDb
         .insert(espacioDeportivo)
         .values({
@@ -156,52 +165,41 @@ async function seed(): Promise<void> {
     // HORARIO DE PRUEBA
     // =====================================
 
-    // Generar una fecha correspondiente al día
-    // siguiente, considerando la hora de Chile.
-
     const fechaPrueba = sql<string>`
-      (clock_timestamp() AT TIME ZONE 'America/Santiago')::date + 1
+      (
+        clock_timestamp()
+        AT TIME ZONE 'America/Santiago'
+      )::date + 1
     `;
 
-    // Comprobar que el horario no exista.
+    // PostgreSQL impedirá crear el horario
+    // si existe otro duplicado o superpuesto.
 
-    const horarioExistente = await drizzleDb
-      .select()
-      .from(horario)
-      .where(
-        and(
-          eq(
-            horario.id_espacio,
-            cancha[0].id_espacio
-          ),
-          eq(
-            horario.fecha,
-            fechaPrueba
-          ),
-          eq(
-            horario.hora_inicio,
-            "10:00:00"
-          ),
-          eq(
-            horario.hora_fin,
-            "11:00:00"
-          )
-        )
-      )
-      .limit(1);
+    const horarioCreado = await drizzleDb
+      .insert(horario)
+      .values({
+        id_espacio: cancha[0].id_espacio,
+        fecha: fechaPrueba,
+        hora_inicio: "10:00:00",
+        hora_fin: "11:00:00",
+        estado: "Habilitado",
+      })
+      .onConflictDoNothing()
+      .returning({
+        id_horario: horario.id_horario,
+      });
 
-    // Crear el horario únicamente si no existe.
+    if (horarioCreado.length > 0) {
 
-    if (horarioExistente.length === 0) {
-      await drizzleDb
-        .insert(horario)
-        .values({
-          id_espacio: cancha[0].id_espacio,
-          fecha: fechaPrueba,
-          hora_inicio: "10:00:00",
-          hora_fin: "11:00:00",
-          estado: "Habilitado",
-        });
+      console.log(
+        "Horario de prueba creado correctamente"
+      );
+
+    } else {
+
+      console.log(
+        "Horario de prueba omitido por conflicto con uno existente"
+      );
     }
 
     // =====================================
