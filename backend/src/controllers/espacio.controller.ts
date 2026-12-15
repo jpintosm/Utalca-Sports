@@ -1,88 +1,43 @@
-
-import {
-  Response,
-  NextFunction,
-} from "express";
-
+import { Response, NextFunction } from "express";
 import EspacioService from "../services/espacio.service";
-
-import {
-  AuthRequest,
-} from "../middlewares/auth.middleware";
-
-import {
-  UnauthorizedError,
-} from "../errors";
+import { AuthRequest } from "../middlewares/auth.middleware";
+import { UnauthorizedError } from "../errors";
 
 class EspacioController {
+  private readonly service = new EspacioService();
 
-  private readonly service: EspacioService;
-
-  constructor() {
-    this.service = new EspacioService();
-  }
-
-  // =====================================
-  // OBTENER ESPACIOS DEPORTIVOS
-  // =====================================
-
-  getAll = async (
-    req: AuthRequest,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-
+  getAll = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-
-      if (!req.user) {
-        throw new UnauthorizedError(
-          "Usuario no autenticado"
-        );
-      }
-
-      const espacios =
-        await this.service.getEspacios(
-          req.user.role
-        );
-
-      res.status(200).json(espacios);
-
-    } catch (error) {
-      next(error);
-    }
+      if (!req.user) throw new UnauthorizedError("Usuario no autenticado");
+      res.status(200).json(await this.service.getEspacios(req.user.role));
+    } catch (error) { next(error); }
   };
 
-  // =====================================
-  // CONSULTAR ESPACIO POR ID
-  // =====================================
-
-  getEspacio = async (
-    req: AuthRequest,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-
+  getEspacio = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
+      if (!req.user) throw new UnauthorizedError("Usuario no autenticado");
+      res.status(200).json(await this.service.getEspacio(req.params.id, req.user.role));
+    } catch (error) { next(error); }
+  };
 
-      if (!req.user) {
-        throw new UnauthorizedError(
-          "Usuario no autenticado"
-        );
-      }
+  getTipos = async (_req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try { res.status(200).json(await this.service.getTipos()); }
+    catch (error) { next(error); }
+  };
 
-      const id = req.params.id;
+  crearEspacio = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try { res.status(201).json(await this.service.crearEspacio(req.body)); }
+    catch (error) { next(error); }
+  };
 
-      const espacio =
-        await this.service.getEspacio(
-          id,
-          req.user.role
-        );
+  editarEspacio = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try { res.status(200).json(await this.service.editarEspacio(req.params.id, req.body)); }
+    catch (error) { next(error); }
+  };
 
-      res.status(200).json(espacio);
-
-    } catch (error) {
-      next(error);
-    }
+  cambiarEstado = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try { res.status(200).json(await this.service.cambiarEstado(req.params.id, req.body)); }
+    catch (error) { next(error); }
   };
 }
 
