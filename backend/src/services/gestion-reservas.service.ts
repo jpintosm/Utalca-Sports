@@ -4,6 +4,7 @@ import HorarioRepository from "../repositories/horario.repository";
 import EspacioRepository from "../repositories/espacio.repository";
 import BloqueoRepository from "../repositories/bloqueo.repository";
 import ReservaRepository from "../repositories/reserva.repository";
+import { protegerReservaPagada } from "../repositories/pago.repository";
 import { ValidationError, NotFoundError, ConflictError } from "../errors";
 
 function idReserva(valor: unknown): number {
@@ -64,6 +65,7 @@ export default class GestionReservasService {
       const destino = nuevo === menor ? primero : segundo;
       if (!origen || !destino) throw new NotFoundError("Horario no encontrado");
       await this.comprobarActual(identificador, anterior, tx);
+      await protegerReservaPagada(identificador, tx);
       if (origen.id_espacio !== destino.id_espacio) throw new ConflictError("El nuevo horario debe pertenecer al mismo espacio deportivo");
       if (!(await this.horarios.isFuture(anterior, tx))) throw new ConflictError("No se puede reprogramar una reserva cuyo horario ya comenzó");
       if (destino.estado !== "Habilitado") throw new ConflictError("El horario no está habilitado");
@@ -85,6 +87,7 @@ export default class GestionReservasService {
       const horario = await this.horarios.findByIdForUpdate(inicial.id_horario, tx);
       if (!horario) throw new NotFoundError("Horario no encontrado");
       await this.comprobarActual(identificador, inicial.id_horario, tx);
+      await protegerReservaPagada(identificador, tx, estado === "Finalizada");
       const actualizada = await this.repo.cambiarEstado(identificador, inicial.id_horario, estado, tx);
       if (!actualizada) throw new ConflictError(estado === "Finalizada" ? "Solo se puede finalizar una reserva cuyo horario terminó" : "No fue posible cancelar la reserva");
       return actualizada;

@@ -36,6 +36,13 @@
       "when": 1797273481061,
       "tag": "0004_horarios_sin_superposicion",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797308008718,
+      "tag": "0005_pagos_electronicos",
+      "breakpoints": true
     }
   ]
 }

@@ -251,3 +251,126 @@ export const bloqueo = pgTable(
       .on(table.id_horario),
   ]
 );
+
+
+
+// =====================================
+// PAGO ELECTRÓNICO - HU15
+// =====================================
+
+export const pago = pgTable(
+  "pago",
+  {
+    id_pago: serial("id_pago")
+      .primaryKey(),
+
+    id_reserva: integer("id_reserva")
+      .notNull()
+      .references(() => reserva.id_reserva),
+
+    monto: integer("monto")
+      .notNull(),
+
+    moneda: varchar("moneda", {
+      length: 3,
+    })
+      .notNull()
+      .default("CLP"),
+
+    estado: varchar("estado", {
+      length: 20,
+    })
+      .notNull()
+      .default("Iniciando"),
+
+    proveedor: varchar("proveedor", {
+      length: 30,
+    })
+      .notNull()
+      .default("WebpayIntegracion"),
+
+    orden_compra: varchar("orden_compra", {
+      length: 26,
+    })
+      .notNull()
+      .unique(),
+
+    session_id: varchar("session_id", {
+      length: 61,
+    }).notNull(),
+
+    token: varchar("token", {
+      length: 128,
+    }).unique(),
+
+    url_pago: text("url_pago"),
+
+    codigo_respuesta: integer(
+      "codigo_respuesta"
+    ),
+
+    fecha_creacion: timestamp(
+      "fecha_creacion",
+      {
+        mode: "string",
+        withTimezone: true,
+      }
+    )
+      .notNull()
+      .defaultNow(),
+
+    fecha_actualizacion: timestamp(
+      "fecha_actualizacion",
+      {
+        mode: "string",
+        withTimezone: true,
+      }
+    )
+      .notNull()
+      .defaultNow(),
+
+    fecha_confirmacion: timestamp(
+      "fecha_confirmacion",
+      {
+        mode: "string",
+        withTimezone: true,
+      }
+    ),
+  },
+
+  (table) => [
+    check(
+      "pago_monto_check",
+      sql`${table.monto} > 0`
+    ),
+
+    check(
+      "pago_moneda_check",
+      sql`${table.moneda} = 'CLP'`
+    ),
+
+    check(
+      "pago_estado_check",
+      sql`${table.estado} IN (
+        'Iniciando',
+        'Pendiente',
+        'Aprobado',
+        'Rechazado',
+        'Anulado',
+        'Expirado',
+        'EnRevision'
+      )`
+    ),
+
+    uniqueIndex("pago_vigente_reserva_unique")
+      .on(table.id_reserva)
+      .where(
+        sql`${table.estado} IN (
+          'Iniciando',
+          'Pendiente',
+          'Aprobado',
+          'EnRevision'
+        )`
+      ),
+  ]
+);

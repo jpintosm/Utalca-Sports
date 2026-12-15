@@ -1,5 +1,6 @@
 
 import ReservaRepository from "../repositories/reserva.repository";
+import { protegerReservaPagada } from "../repositories/pago.repository";
 import HorarioRepository from "../repositories/horario.repository";
 import BloqueoRepository from "../repositories/bloqueo.repository";
 import EspacioRepository from "../repositories/espacio.repository";
@@ -325,6 +326,8 @@ class ReservaService {
             "La reserva no se encuentra activa"
           );
         }
+
+        await protegerReservaPagada(id, tx);
 
         // 5. Verificar que el horario no haya comenzado.
 

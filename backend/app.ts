@@ -7,6 +7,7 @@ import horarioRoutes from "./src/routes/horario.routes";
 import reservaRoutes from "./src/routes/reserva.routes";
 import gestionReservasRoutes from "./src/routes/gestion-reservas.routes";
 import bloqueoRoutes from "./src/routes/bloqueo.routes";
+import pagoRoutes from "./src/routes/pago.routes";
 
 import { errorHandler } from "./src/middlewares/error.middleware";
 import specs from "./src/swagger";
@@ -21,5 +22,6 @@ app.use("/api/espacios", horarioRoutes);
 app.use("/api/reservas", gestionReservasRoutes);
 app.use("/api/reservas", reservaRoutes);
 app.use("/api/bloqueos", bloqueoRoutes);
+app.use("/api/pagos", pagoRoutes);
 app.use(errorHandler);
 export default app;
