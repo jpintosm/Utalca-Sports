@@ -379,6 +379,8 @@ const options = {
           description: "Identificador de la reserva",
           schema: {
             type: "integer",
+            minimum: 1,
+            maximum: 2147483647,
             example: 1,
           },
         },

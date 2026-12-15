@@ -1,8 +1,21 @@
-import { Response, NextFunction } from "express";
+
+import {
+  Response,
+  NextFunction,
+} from "express";
+
 import ReservaService from "../services/reserva.service";
-import { AuthRequest } from "../middlewares/auth.middleware";
+
+import {
+  AuthRequest,
+} from "../middlewares/auth.middleware";
+
+import {
+  UnauthorizedError,
+} from "../errors";
 
 class ReservaController {
+
   private readonly service: ReservaService;
 
   constructor() {
@@ -10,7 +23,24 @@ class ReservaController {
   }
 
   // =====================================
-  // OBTENER MIS RESERVAS
+  // OBTENER USUARIO AUTENTICADO
+  // =====================================
+
+  private obtenerIdUsuario(
+    req: AuthRequest
+  ): number {
+
+    if (!req.user) {
+      throw new UnauthorizedError(
+        "Usuario no autenticado"
+      );
+    }
+
+    return req.user.userId;
+  }
+
+  // =====================================
+  // OBTENER MIS RESERVAS ACTIVAS
   // =====================================
 
   getMisReservas = async (
@@ -18,8 +48,11 @@ class ReservaController {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+
     try {
-      const idUsuario = req.user!.userId;
+
+      const idUsuario =
+        this.obtenerIdUsuario(req);
 
       const reservas =
         await this.service.getReservasByUsuario(
@@ -27,13 +60,14 @@ class ReservaController {
         );
 
       res.status(200).json(reservas);
+
     } catch (error) {
       next(error);
     }
   };
 
   // =====================================
-  // OBTENER UNA RESERVA POR ID
+  // OBTENER RESERVA PROPIA
   // =====================================
 
   getReserva = async (
@@ -41,20 +75,20 @@ class ReservaController {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
-    try {
-      const idReserva = Array.isArray(req.params.id)
-        ? req.params.id[0]
-        : req.params.id;
 
-      const idUsuario = req.user!.userId;
+    try {
+
+      const idUsuario =
+        this.obtenerIdUsuario(req);
 
       const reserva =
         await this.service.getReserva(
-          idReserva,
+          req.params.id,
           idUsuario
         );
 
       res.status(200).json(reserva);
+
     } catch (error) {
       next(error);
     }
@@ -69,10 +103,14 @@ class ReservaController {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
-    try {
-      const idUsuario = req.user!.userId;
 
-      const idHorario = req.body?.id_horario;
+    try {
+
+      const idUsuario =
+        this.obtenerIdUsuario(req);
+
+      const idHorario =
+        req.body?.id_horario;
 
       const reserva =
         await this.service.createReserva(
@@ -81,13 +119,14 @@ class ReservaController {
         );
 
       res.status(201).json(reserva);
+
     } catch (error) {
       next(error);
     }
   };
 
   // =====================================
-  // CANCELAR RESERVA
+  // CANCELAR RESERVA PROPIA
   // =====================================
 
   cancelReserva = async (
@@ -95,20 +134,20 @@ class ReservaController {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
-    try {
-      const idReserva = Array.isArray(req.params.id)
-        ? req.params.id[0]
-        : req.params.id;
 
-      const idUsuario = req.user!.userId;
+    try {
+
+      const idUsuario =
+        this.obtenerIdUsuario(req);
 
       const reserva =
         await this.service.cancelReserva(
-          idReserva,
+          req.params.id,
           idUsuario
         );
 
       res.status(200).json(reserva);
+
     } catch (error) {
       next(error);
     }

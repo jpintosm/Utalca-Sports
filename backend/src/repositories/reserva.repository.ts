@@ -1,12 +1,15 @@
+
 import {
   and,
   eq,
+  exists,
   sql,
 } from "drizzle-orm";
 
 import {
   drizzleDb,
   type DbExecutor,
+  type DbTransaction,
 } from "../database/db";
 
 import {
@@ -19,7 +22,6 @@ import {
   Reserva,
   ReservaDetalle,
 } from "../models/reserva";
-
 
 class ReservaRepository {
 
@@ -35,16 +37,36 @@ class ReservaRepository {
       .select()
       .from(reserva)
       .where(
-        eq(
-          reserva.id_reserva,
-          Number(idReserva)
-        )
+        eq(reserva.id_reserva, Number(idReserva))
       )
       .limit(1);
 
     return result[0];
   }
 
+  // =====================================
+  // BUSCAR RESERVA PROPIA
+  // =====================================
+
+  async findByIdForUsuario(
+    idReserva: number,
+    idUsuario: number,
+    db: DbExecutor = drizzleDb
+  ): Promise<Reserva | undefined> {
+
+    const result = await db
+      .select()
+      .from(reserva)
+      .where(
+        and(
+          eq(reserva.id_reserva, idReserva),
+          eq(reserva.id_usuario, idUsuario)
+        )
+      )
+      .limit(1);
+
+    return result[0];
+  }
 
   // =====================================
   // BUSCAR RESERVA ACTIVA POR HORARIO
@@ -54,6 +76,7 @@ class ReservaRepository {
     idHorario: string | number,
     db: DbExecutor = drizzleDb
   ): Promise<Reserva | undefined> {
+
     const result = await db
       .select()
       .from(reserva)
@@ -68,9 +91,8 @@ class ReservaRepository {
     return result[0];
   }
 
-
   // =====================================
-  // OBTENER RESERVAS DE UN USUARIO
+  // OBTENER RESERVAS ACTIVAS DEL USUARIO
   // =====================================
 
   async findByUsuario(
@@ -79,80 +101,56 @@ class ReservaRepository {
 
     const result = await drizzleDb
       .select({
-        id_reserva:
-          reserva.id_reserva,
-
-        id_usuario:
-          reserva.id_usuario,
-
-        id_horario:
-          reserva.id_horario,
-
-        estado:
-          reserva.estado,
-
-        fecha_creacion:
-          reserva.fecha_creacion,
-
-        nombre_espacio:
-          espacioDeportivo.nombre,
-
-        ubicacion:
-          espacioDeportivo.ubicacion,
-
-        fecha:
-          horario.fecha,
-
-        hora_inicio:
-          horario.hora_inicio,
-
-        hora_fin:
-          horario.hora_fin,
+        id_reserva: reserva.id_reserva,
+        id_usuario: reserva.id_usuario,
+        id_horario: reserva.id_horario,
+        estado: reserva.estado,
+        fecha_creacion: reserva.fecha_creacion,
+        nombre_espacio: espacioDeportivo.nombre,
+        ubicacion: espacioDeportivo.ubicacion,
+        fecha: horario.fecha,
+        hora_inicio: horario.hora_inicio,
+        hora_fin: horario.hora_fin,
       })
 
       .from(reserva)
 
       .innerJoin(
         horario,
-        eq(
-          reserva.id_horario,
-          horario.id_horario
-        )
+        eq(reserva.id_horario, horario.id_horario)
       )
 
       .innerJoin(
         espacioDeportivo,
-        eq(
-          horario.id_espacio,
-          espacioDeportivo.id_espacio
-        )
+        eq(horario.id_espacio, espacioDeportivo.id_espacio)
       )
 
       .where(
-        eq(
-          reserva.id_usuario,
-          Number(idUsuario)
+        and(
+          eq(reserva.id_usuario, Number(idUsuario)),
+          eq(reserva.estado, "Activa")
         )
       )
 
       .orderBy(
         horario.fecha,
-        horario.hora_inicio
+        horario.hora_inicio,
+        reserva.id_reserva
       );
 
     return result;
   }
 
-
   // =====================================
   // CREAR RESERVA
   // =====================================
 
-    async create(
+  async create(
     idUsuario: number,
     idHorario: number,
     db: DbExecutor = drizzleDb
   ): Promise<Reserva> {
+
     const result = await db
       .insert(reserva)
       .values({
@@ -166,47 +164,51 @@ class ReservaRepository {
     return result[0];
   }
 
-
   // =====================================
-  // CANCELAR RESERVA
+  // CANCELAR RESERVA PROPIA
   // =====================================
 
   async cancel(
-    idReserva: string | number,
-    idUsuario: string | number
+    idReserva: number,
+    idUsuario: number,
+    idHorario: number,
+    tx: DbTransaction
   ): Promise<Reserva | undefined> {
 
-    const result = await drizzleDb
-      .update(reserva)
+    const horarioFuturo = tx
+      .select({
+        id_horario: horario.id_horario,
+      })
+      .from(horario)
+      .where(
+        and(
+          eq(horario.id_horario, idHorario),
+          sql`
+            (${horario.fecha} + ${horario.hora_inicio})
+            >
+            (clock_timestamp() AT TIME ZONE 'America/Santiago')
+          `
+        )
+      );
 
+    const result = await tx
+      .update(reserva)
       .set({
         estado: "Cancelada",
       })
-
       .where(
         and(
-          eq(
-            reserva.id_reserva,
-            Number(idReserva)
-          ),
-
-          eq(
-            reserva.id_usuario,
-            Number(idUsuario)
-          ),
-
-          eq(
-            reserva.estado,
-            "Activa"
-          )
+          eq(reserva.id_reserva, idReserva),
+          eq(reserva.id_usuario, idUsuario),
+          eq(reserva.id_horario, idHorario),
+          eq(reserva.estado, "Activa"),
+          exists(horarioFuturo)
         )
       )
-
       .returning();
 
     return result[0];
   }
 }
-
 
 export default ReservaRepository;
