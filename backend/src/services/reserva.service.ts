@@ -27,48 +27,91 @@ class ReservaService {
   }
 
   // =====================================
-  // OBTENER RESERVAS DEL USUARIO
+  // VALIDAR IDENTIFICADOR DEL USUARIO
   // =====================================
 
-  async getReservasByUsuario(idUsuario: number) {
+  private validarIdUsuario(idUsuario: number): void {
 
-    if (!idUsuario) {
+    if (
+      !Number.isSafeInteger(idUsuario) ||
+      idUsuario <= 0 ||
+      idUsuario > 2147483647
+    ) {
       throw new ValidationError(
-        "El usuario es requerido"
+        "El usuario no es válido"
       );
     }
+  }
+
+  // =====================================
+  // VALIDAR IDENTIFICADOR DE RESERVA
+  // =====================================
+
+  private validarIdReserva(
+    idReserva: unknown
+  ): number {
+
+    if (
+      typeof idReserva !== "string" ||
+      !/^[1-9]\d*$/.test(idReserva)
+    ) {
+      throw new ValidationError(
+        "El id de la reserva no es válido"
+      );
+    }
+
+    const id = Number(idReserva);
+
+    if (
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      id > 2147483647
+    ) {
+      throw new ValidationError(
+        "El id de la reserva no es válido"
+      );
+    }
+
+    return id;
+  }
+
+  // =====================================
+  // OBTENER RESERVAS ACTIVAS DEL USUARIO
+  // =====================================
+
+  async getReservasByUsuario(
+    idUsuario: number
+  ) {
+
+    this.validarIdUsuario(idUsuario);
 
     return await this.reservaRepository
       .findByUsuario(idUsuario);
   }
 
   // =====================================
-  // OBTENER RESERVA POR ID
+  // OBTENER RESERVA PROPIA POR ID
   // =====================================
 
   async getReserva(
-    idReserva: string,
+    idReserva: unknown,
     idUsuario: number
   ) {
 
-    if (!idReserva) {
-      throw new ValidationError(
-        "El id de la reserva es requerido"
-      );
-    }
+    this.validarIdUsuario(idUsuario);
+
+    const id = this.validarIdReserva(
+      idReserva
+    );
 
     const reserva =
-      await this.reservaRepository.findById(
-        idReserva
-      );
+      await this.reservaRepository
+        .findByIdForUsuario(
+          id,
+          idUsuario
+        );
 
     if (!reserva) {
-      throw new NotFoundError(
-        "Reserva no encontrada"
-      );
-    }
-
-    if (reserva.id_usuario !== idUsuario) {
       throw new NotFoundError(
         "Reserva no encontrada"
       );
@@ -86,17 +129,7 @@ class ReservaService {
     idHorario: unknown
   ) {
 
-    // 1. Validar identificadores.
-
-    if (
-      !Number.isSafeInteger(idUsuario) ||
-      idUsuario <= 0 ||
-      idUsuario > 2147483647
-    ) {
-      throw new ValidationError(
-        "El usuario no es válido"
-      );
-    }
+    this.validarIdUsuario(idUsuario);
 
     if (
       typeof idHorario !== "number" ||
@@ -112,7 +145,7 @@ class ReservaService {
     return await drizzleDb.transaction(
       async (tx) => {
 
-        // 2. Bloquear la fila del horario.
+        // Bloquear la fila del horario.
 
         const horario =
           await this.horarioRepository
@@ -127,7 +160,7 @@ class ReservaService {
           );
         }
 
-        // 3. Verificar estado del horario.
+        // Verificar estado del horario.
 
         if (horario.estado !== "Habilitado") {
           throw new ConflictError(
@@ -135,7 +168,7 @@ class ReservaService {
           );
         }
 
-        // 4. Verificar estado del espacio deportivo.
+        // Verificar estado del espacio.
 
         const estadoEspacio =
           await this.espacioRepository
@@ -150,13 +183,14 @@ class ReservaService {
           );
         }
 
-        // 5. Verificar fecha y hora.
+        // Verificar fecha y hora.
 
         const horarioFuturo =
-          await this.horarioRepository.isFuture(
-            idHorario,
-            tx
-          );
+          await this.horarioRepository
+            .isFuture(
+              idHorario,
+              tx
+            );
 
         if (!horarioFuturo) {
           throw new ConflictError(
@@ -164,13 +198,14 @@ class ReservaService {
           );
         }
 
-        // 6. Verificar bloqueos existentes.
+        // Verificar bloqueos.
 
         const bloqueo =
-          await this.bloqueoRepository.findByHorario(
-            idHorario,
-            tx
-          );
+          await this.bloqueoRepository
+            .findByHorario(
+              idHorario,
+              tx
+            );
 
         if (bloqueo) {
           throw new ConflictError(
@@ -178,7 +213,7 @@ class ReservaService {
           );
         }
 
-        // 7. Verificar reservas activas.
+        // Verificar reservas activas.
 
         const reservaActiva =
           await this.reservaRepository
@@ -193,14 +228,14 @@ class ReservaService {
           );
         }
 
-        // 8. Crear la reserva.
+        // Crear la reserva.
 
-        return await this.reservaRepository.create(
-          idUsuario,
-          idHorario,
-          tx
-        );
-
+        return await this.reservaRepository
+          .create(
+            idUsuario,
+            idHorario,
+            tx
+          );
       },
       {
         isolationLevel: "read committed",
@@ -209,56 +244,126 @@ class ReservaService {
   }
 
   // =====================================
-  // CANCELAR RESERVA
+  // CANCELAR RESERVA PROPIA
   // =====================================
 
   async cancelReserva(
-    idReserva: string,
+    idReserva: unknown,
     idUsuario: number
   ) {
 
-    if (!idReserva) {
-      throw new ValidationError(
-        "El id de la reserva es requerido"
-      );
-    }
+    this.validarIdUsuario(idUsuario);
 
-    const reserva =
-      await this.reservaRepository.findById(
-        idReserva
-      );
+    const id = this.validarIdReserva(
+      idReserva
+    );
 
-    if (!reserva) {
-      throw new NotFoundError(
-        "Reserva no encontrada"
-      );
-    }
+    return await drizzleDb.transaction(
+      async (tx) => {
 
-    if (reserva.id_usuario !== idUsuario) {
-      throw new ValidationError(
-        "No puede cancelar una reserva de otro usuario"
-      );
-    }
+        // 1. Verificar existencia y propiedad.
 
-    if (reserva.estado !== "Activa") {
-      throw new ValidationError(
-        "La reserva no se encuentra activa"
-      );
-    }
+        const reservaInicial =
+          await this.reservaRepository
+            .findByIdForUsuario(
+              id,
+              idUsuario,
+              tx
+            );
 
-    const reservaCancelada =
-      await this.reservaRepository.cancel(
-        idReserva,
-        idUsuario
-      );
+        if (!reservaInicial) {
+          throw new NotFoundError(
+            "Reserva no encontrada"
+          );
+        }
 
-    if (!reservaCancelada) {
-      throw new ValidationError(
-        "No fue posible cancelar la reserva"
-      );
-    }
+        // 2. Bloquear la fila del horario.
 
-    return reservaCancelada;
+        const horario =
+          await this.horarioRepository
+            .findByIdForUpdate(
+              reservaInicial.id_horario,
+              tx
+            );
+
+        if (!horario) {
+          throw new ConflictError(
+            "No fue posible consultar el horario de la reserva"
+          );
+        }
+
+        // 3. Consultar nuevamente la reserva.
+        // Evita trabajar con un estado desactualizado.
+
+        const reservaActual =
+          await this.reservaRepository
+            .findByIdForUsuario(
+              id,
+              idUsuario,
+              tx
+            );
+
+        if (!reservaActual) {
+          throw new NotFoundError(
+            "Reserva no encontrada"
+          );
+        }
+
+        if (
+          reservaActual.id_horario !==
+          reservaInicial.id_horario
+        ) {
+          throw new ConflictError(
+            "La reserva fue modificada durante la operación"
+          );
+        }
+
+        // 4. Verificar que siga activa.
+
+        if (reservaActual.estado !== "Activa") {
+          throw new ConflictError(
+            "La reserva no se encuentra activa"
+          );
+        }
+
+        // 5. Verificar que el horario no haya comenzado.
+
+        const horarioFuturo =
+          await this.horarioRepository
+            .isFuture(
+              reservaActual.id_horario,
+              tx
+            );
+
+        if (!horarioFuturo) {
+          throw new ConflictError(
+            "No se puede cancelar una reserva cuyo horario ya comenzó"
+          );
+        }
+
+        // 6. Cancelar de manera condicional.
+
+        const reservaCancelada =
+          await this.reservaRepository
+            .cancel(
+              id,
+              idUsuario,
+              reservaActual.id_horario,
+              tx
+            );
+
+        if (!reservaCancelada) {
+          throw new ConflictError(
+            "No fue posible cancelar la reserva porque su estado u horario cambió"
+          );
+        }
+
+        return reservaCancelada;
+      },
+      {
+        isolationLevel: "read committed",
+      }
+    );
   }
 }
 

@@ -1,56 +1,69 @@
 
 import express from "express";
+
 import ReservaController from "../controllers/reserva.controller";
-import { authenticate } from "../middlewares/auth.middleware";
+
+import {
+  authenticate,
+} from "../middlewares/auth.middleware";
+
+import {
+  authorizeRoles,
+} from "../middlewares/role.middleware";
 
 const router = express.Router();
 
 const controller = new ReservaController();
 
 // =====================================
-// OBTENER MIS RESERVAS
+// OBTENER MIS RESERVAS ACTIVAS
 // =====================================
 
 /**
  * @swagger
  * /api/reservas/mias:
  *   get:
- *     summary: Obtener mis reservas
- *     description: Retorna todas las reservas pertenecientes al usuario autenticado.
+ *     summary: Obtener mis reservas activas
+ *     description: Retorna únicamente las reservas con estado Activa pertenecientes al usuario autenticado, ordenadas por fecha y hora.
  *     tags:
  *       - Reservas
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Reservas obtenidas correctamente
+ *         description: Reservas activas obtenidas correctamente. Retorna un arreglo vacío si no existen reservas activas.
  *         content:
  *           application/json:
  *             schema:
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/ReservaDetalle'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  *       500:
  *         $ref: '#/components/responses/InternalServerError'
  */
 router.get(
   "/mias",
   authenticate,
+  authorizeRoles("Usuario", "Administrador"),
   controller.getMisReservas
 );
 
 // =====================================
-// OBTENER RESERVA POR ID
+// OBTENER RESERVA PROPIA POR ID
 // =====================================
 
 /**
  * @swagger
  * /api/reservas/{id}:
  *   get:
- *     summary: Obtener una reserva por ID
- *     description: Retorna una reserva perteneciente al usuario autenticado.
+ *     summary: Obtener una reserva propia por ID
+ *     description: Retorna una reserva perteneciente al usuario autenticado, independientemente de su estado. No permite consultar reservas ajenas.
  *     tags:
  *       - Reservas
  *     security:
@@ -64,10 +77,14 @@ router.get(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Reserva'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  *       404:
- *         description: Reserva no encontrada
+ *         description: Reserva inexistente o perteneciente a otro usuario
  *         content:
  *           application/json:
  *             schema:
@@ -78,6 +95,7 @@ router.get(
 router.get(
   "/:id",
   authenticate,
+  authorizeRoles("Usuario", "Administrador"),
   controller.getReserva
 );
 
@@ -120,6 +138,8 @@ router.get(
  *         $ref: '#/components/responses/BadRequest'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  *       404:
  *         description: Horario no encontrado
  *         content:
@@ -134,19 +154,20 @@ router.get(
 router.post(
   "/",
   authenticate,
+  authorizeRoles("Usuario", "Administrador"),
   controller.createReserva
 );
 
 // =====================================
-// CANCELAR RESERVA
+// CANCELAR RESERVA PROPIA
 // =====================================
 
 /**
  * @swagger
  * /api/reservas/{id}/cancelar:
  *   patch:
- *     summary: Cancelar una reserva
- *     description: Cancela una reserva activa perteneciente al usuario autenticado.
+ *     summary: Cancelar una reserva propia
+ *     description: Cancela una reserva activa perteneciente al usuario autenticado cuyo horario todavía no ha comenzado. Conserva el registro con estado Cancelada y permite liberar el horario si cumple las condiciones de disponibilidad.
  *     tags:
  *       - Reservas
  *     security:
@@ -164,8 +185,16 @@ router.post(
  *         $ref: '#/components/responses/BadRequest'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  *       404:
- *         description: Reserva no encontrada
+ *         description: Reserva inexistente o perteneciente a otro usuario
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         description: La reserva no está activa, su horario ya comenzó o existe un conflicto concurrente.
  *         content:
  *           application/json:
  *             schema:
@@ -176,6 +205,7 @@ router.post(
 router.patch(
   "/:id/cancelar",
   authenticate,
+  authorizeRoles("Usuario", "Administrador"),
   controller.cancelReserva
 );
 
