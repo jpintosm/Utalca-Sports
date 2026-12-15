@@ -1,0 +1,4 @@
+import type { ReservaDetalle } from '../../types/api';
+import { fechaLocal,hora } from '../../utils/format';
+import { Status } from './Feedback';
+export default function ReservaCard({reserva,onCancel,busy}: {reserva:ReservaDetalle;onCancel?: (id:number)=>void;busy:boolean}){return <article className="card border-0 shadow-sm h-100"><div className="card-body"><div className="d-flex justify-content-between gap-2 align-items-start"><h2 className="h5">{reserva.nombre_espacio}</h2><Status value={reserva.estado}/></div><p className="text-secondary">{reserva.ubicacion || 'Ubicación no informada'} · Reserva #{reserva.id_reserva}</p><p className="mb-3 fw-semibold">{fechaLocal(reserva.fecha)} · {hora(reserva.hora_inicio)}–{hora(reserva.hora_fin)}</p>{onCancel&&<button className="btn btn-outline-danger btn-sm" disabled={busy} onClick={()=>onCancel(reserva.id_reserva)}>Cancelar reserva</button>}</div></article>;}
